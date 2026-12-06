@@ -17,7 +17,19 @@ export default function Home() {
       const response=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,mode,ratio,duration,imageUrl})});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Generation failed");
-      setVideoUrl(data.videoUrl);
+      const requestId=data.requestId as string;
+      for(let attempt=0;attempt<120;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,3000));
+        const statusResponse=await fetch("/api/generate/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId,mode})});
+        const statusData=await statusResponse.json();
+        if(!statusResponse.ok) throw new Error(statusData.error||"Could not check generation status");
+        if(statusData.status==="COMPLETED"){
+          if(!statusData.videoUrl) throw new Error(statusData.error||"Video generation did not return a video.");
+          setVideoUrl(statusData.videoUrl);
+          return;
+        }
+      }
+      throw new Error("Your video is taking longer than expected. Please try checking again later.");
     } catch(e) { setError(e instanceof Error?e.message:"Something went wrong"); }
     finally { setBusy(false); }
   }
