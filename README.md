@@ -27,7 +27,7 @@ Get a key from the [fal dashboard](https://fal.ai/dashboard/keys). Never use a `
 3. Deploy or redeploy the project.
 
 ## API
-The server route is `app/api/generate/route.ts`. It validates requests and calls the Seedance 2.0 Fast text-to-video or image-to-video endpoint through the fal SDK. The browser never receives the provider API key.
+The server route `app/api/generate/route.ts` submits each job to fal's persistent queue. `app/api/generate/status/route.ts` checks status and retrieves the finished video. The browser polls the status route; long generations do not hold a serverless request open. The provider API key stays server-side.
 
 Image-to-video currently accepts a publicly accessible image URL; direct file uploads are not implemented yet.
 
