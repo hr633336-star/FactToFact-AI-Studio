@@ -5,6 +5,9 @@ const allowedRatios = new Set(["16:9", "9:16", "1:1", "4:3", "3:4"]);
 
 export async function POST(request: Request) {
   try {
+    const configuredPassword = process.env.STUDIO_ACCESS_PASSWORD;
+    if (!configuredPassword) return NextResponse.json({ error: "Studio is locked until STUDIO_ACCESS_PASSWORD is configured by the owner." }, { status: 503 });
+    if (request.headers.get("x-studio-password") !== configuredPassword) return NextResponse.json({ error: "Incorrect studio password." }, { status: 401 });
     const apiKey = process.env.FAL_KEY;
     if (!apiKey) return NextResponse.json({ error: "Video engine is not configured. Add FAL_KEY to the server environment." }, { status: 503 });
 
