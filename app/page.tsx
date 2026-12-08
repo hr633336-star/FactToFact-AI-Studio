@@ -4,6 +4,7 @@ import { Clapperboard, WandSparkles, Video, Image as ImageIcon, Sparkles, Settin
 
 export default function Home() {
   const [prompt,setPrompt]=useState("");
+  const [accessPassword,setAccessPassword]=useState("");
   const [mode,setMode]=useState("text");
   const [ratio,setRatio]=useState("16:9");
   const [duration,setDuration]=useState("5");
@@ -14,13 +15,13 @@ export default function Home() {
   async function generate() {
     setBusy(true); setError(""); setVideoUrl("");
     try {
-      const response=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,mode,ratio,duration,imageUrl})});
+      const response=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json","x-studio-password":accessPassword},body:JSON.stringify({prompt,mode,ratio,duration,imageUrl})});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Generation failed");
       const requestId=data.requestId as string;
       for(let attempt=0;attempt<120;attempt++){
         await new Promise(resolve=>setTimeout(resolve,3000));
-        const statusResponse=await fetch("/api/generate/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId,mode})});
+        const statusResponse=await fetch("/api/generate/status",{method:"POST",headers:{"Content-Type":"application/json","x-studio-password":accessPassword},body:JSON.stringify({requestId,mode})});
         const statusData=await statusResponse.json();
         if(!statusResponse.ok) throw new Error(statusData.error||"Could not check generation status");
         if(statusData.status==="COMPLETED"){
@@ -47,10 +48,10 @@ export default function Home() {
       <section className="rounded-3xl border border-white/10 bg-[#101320] p-5 shadow-2xl sm:p-7">
         <div className="mb-6 flex items-center justify-between"><div><div className="text-lg font-semibold">Create a video</div><div className="mt-1 text-xs text-slate-500">Describe the scene you want to bring to life</div></div><div className="rounded-xl bg-violet-500/15 p-3 text-violet-300"><WandSparkles size={20}/></div></div>
         <div className="mb-5 grid grid-cols-2 gap-2">{[["text","Text to Video",Video],["image","Image to Video",ImageIcon]].map(([value,label,Icon]:any)=><button key={value} onClick={()=>{setMode(value);setError("");}} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm ${mode===value?"border-violet-400/60 bg-violet-500/15":"border-white/10 bg-white/[.03] text-slate-400"}`}><Icon size={16}/> {label}</button>)}</div>
-        <label className="mb-2 block text-xs text-slate-300">YOUR PROMPT</label><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="A cinematic shot of a futuristic city at sunrise, soft golden light, slow camera movement..." className="min-h-40 w-full rounded-2xl border border-white/10 bg-[#090c16] p-4 text-sm leading-6 outline-none placeholder:text-slate-600 focus:border-violet-400/60"/>
+        <label className="mb-2 block text-xs text-slate-300">STUDIO ACCESS PASSWORD</label><input type="password" value={accessPassword} onChange={e=>setAccessPassword(e.target.value)} placeholder="Enter the studio password" autoComplete="current-password" className="mb-5 w-full rounded-xl border border-white/10 bg-[#090c16] px-4 py-3 text-sm outline-none focus:border-violet-400/60"/><label className="mb-2 block text-xs text-slate-300">YOUR PROMPT</label><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="A cinematic shot of a futuristic city at sunrise, soft golden light, slow camera movement..." className="min-h-40 w-full rounded-2xl border border-white/10 bg-[#090c16] p-4 text-sm leading-6 outline-none placeholder:text-slate-600 focus:border-violet-400/60"/>
         {mode==="image"&&<div className="mt-4"><label className="mb-2 block text-xs text-slate-300">PUBLIC IMAGE URL</label><input value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://example.com/your-image.jpg" className="w-full rounded-xl border border-white/10 bg-[#090c16] px-4 py-3 text-sm outline-none focus:border-violet-400/60"/><p className="mt-2 text-[11px] text-slate-500">Image must be publicly accessible (JPG, PNG or WebP).</p></div>}
         <div className="mt-5 grid gap-4 sm:grid-cols-2"><div><label className="mb-2 block text-xs text-slate-400">ASPECT RATIO</label><select value={ratio} onChange={e=>setRatio(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#090c16] px-3 py-3 text-sm"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option></select></div><div><label className="mb-2 block text-xs text-slate-400">DURATION</label><select value={duration} onChange={e=>setDuration(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#090c16] px-3 py-3 text-sm"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select></div></div>
-        <button onClick={generate} disabled={busy||!prompt.trim()||(mode==="image"&&!imageUrl.trim())} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-4 text-sm font-semibold disabled:opacity-40">{busy?<><Loader2 className="animate-spin" size={17}/> Generating video…</>:<><WandSparkles size={17}/> Generate video <ArrowUpRight size={16}/></>}</button>
+        <button onClick={generate} disabled={busy||!prompt.trim()||!accessPassword.trim()||(mode==="image"&&!imageUrl.trim())} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-4 text-sm font-semibold disabled:opacity-40">{busy?<><Loader2 className="animate-spin" size={17}/> Generating video…</>:<><WandSparkles size={17}/> Generate video <ArrowUpRight size={16}/></>}</button>
         {error&&<p role="alert" className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-xs leading-5 text-amber-200">{error}</p>}
         <p className="mt-3 text-center text-[11px] text-slate-600">Seedance 2.0 Fast · 720p · {ratio} · {duration}s</p>
       </section>
