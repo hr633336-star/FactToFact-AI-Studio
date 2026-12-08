@@ -12,9 +12,10 @@ AI video studio built with Next.js, React, TypeScript, Tailwind CSS and fal.ai.
 ## Run locally
 1. Install dependencies: `npm install`
 2. Copy `.env.example` to `.env.local`
-3. Add your fal API key to `.env.local`:
+3. Add your fal API key and a long private studio password to `.env.local`:
    ```env
    FAL_KEY=your_fal_api_key_here
+STUDIO_ACCESS_PASSWORD=choose_a_long_random_password
    ```
 4. Start the app: `npm run dev`
 5. Open http://localhost:3000.
@@ -23,7 +24,7 @@ Get a key from the [fal dashboard](https://fal.ai/dashboard/keys). Never use a `
 
 ## Deploy on Vercel
 1. Import this repository into Vercel.
-2. Add the environment variable `FAL_KEY` in the project's Environment Variables settings.
+2. Add both `FAL_KEY` and `STUDIO_ACCESS_PASSWORD` in the project's Environment Variables settings.
 3. Deploy or redeploy the project.
 
 ## API
